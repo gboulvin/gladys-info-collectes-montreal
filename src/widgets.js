@@ -1,167 +1,107 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
-//
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// Dashboard widget: the next collections of the address, with a refresh button.
+// Declarative content (see the SDK README): the core renders it.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { hasAddress } from './config.js';
+import { TYPE_LABELS, WEEKDAY_NAMES, getSchedule } from './collectes.js';
+import { collectionSchedule } from './devices/collectes.js';
 
 const logger = createLogger({ name: 'widgets' });
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export const NEXT_COLLECTIONS_WIDGET = 'next_collections';
+const ACTIONS = { REFRESH: 'refresh' };
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
+const LANGS = ['en', 'fr', 'de', 'es'];
 
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
-  },
+// `{ en, fr, de, es }` object from a per-language builder.
+const localized = (build) => Object.fromEntries(LANGS.map((lang) => [lang, build(lang)]));
+
+const DAYS_LEFT = {
+  en: (d) => (d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`),
+  fr: (d) => (d === 0 ? "aujourd'hui" : d === 1 ? 'demain' : `dans ${d} jours`),
+  de: (d) => (d === 0 ? 'heute' : d === 1 ? 'morgen' : `in ${d} Tagen`),
+  es: (d) => (d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`),
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+function colorFor(days) {
+  if (days === 0) return WIDGET_COLORS.WARNING;
+  if (days === 1) return WIDGET_COLORS.INFO;
+  return WIDGET_COLORS.NEUTRAL;
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
-    return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
-    };
-  }
-  return { value, color };
-}
+const message = (text) => ({
+  ttl_seconds: 300,
+  components: [{ type: 'text', text: localized((lang) => text[lang]) }],
+});
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
+  [NEXT_COLLECTIONS_WIDGET]: {
     async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
+      logger.debug(`onWidgetGet <- ${NEXT_COLLECTIONS_WIDGET}`);
+      if (!hasAddress(config)) {
+        return message({
+          en: 'Set your postal code and civic number in the integration settings.',
+          fr: "Renseignez votre code postal et numéro civique dans les réglages de l'intégration.",
+          de: 'Geben Sie Postleitzahl und Hausnummer in den Einstellungen der Integration ein.',
+          es: 'Indique su código postal y número cívico en los ajustes de la integración.',
+        });
+      }
+      let schedule;
+      try {
+        schedule = await getSchedule(config);
+      } catch (err) {
+        logger.warn('Widget: schedule unavailable', err.message);
+        return message({
+          en: 'The collection schedule is unavailable right now.',
+          fr: "L'horaire des collectes est indisponible pour le moment.",
+          de: 'Der Abfuhrplan ist derzeit nicht verfügbar.',
+          es: 'El calendario de recogidas no está disponible ahora.',
+        });
+      }
       return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
+        ttl_seconds: 600,
         components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
           {
             type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
+            items: schedule.entries.map((entry) => ({
+              label: TYPE_LABELS[entry.type],
+              icon: 'trash-2',
+              value: localized(
+                (lang) => `${WEEKDAY_NAMES[lang][entry.weekday]} · ${DAYS_LEFT[lang](entry.days)}`,
+              ),
+              color: colorFor(entry.days),
+            })),
           },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
           {
             type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
+            label: { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren', es: 'Actualizar' },
+            icon: 'refresh-cw',
             style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
+            action: { key: ACTIONS.REFRESH, params: {} },
           },
         ],
       };
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    async action(gladys, { actionKey, config }) {
+      logger.info(`onWidgetAction <- ${NEXT_COLLECTIONS_WIDGET}.${actionKey}`);
+      if (actionKey !== ACTIONS.REFRESH) {
+        throw new Error(`Unknown widget action: ${actionKey}`);
       }
-      // Throwing acks the action as failed: the message reaches the user.
-      throw new Error(`Unknown widget action: ${actionKey}`);
+      await collectionSchedule.onPoll(gladys, config, { force: true });
+      return {
+        en: 'Schedule updated.',
+        fr: 'Horaire mis à jour.',
+        de: 'Plan aktualisiert.',
+        es: 'Calendario actualizado.',
+      };
     },
   },
 };
 
-/**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
- */
+/** Ask the core to re-pull every widget now instead of waiting for the TTL. */
 export function refreshWidgets(gladys) {
   for (const key of Object.keys(WIDGETS)) {
     gladys.requestWidgetRefresh(key);

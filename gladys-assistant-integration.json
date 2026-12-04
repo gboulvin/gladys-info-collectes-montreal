@@ -3,177 +3,418 @@
   "type": "device",
   "name": "Info-collectes Montréal",
   "description": {
-    "en": "Collectes des matières résiduelles à Montréal",
-    "fr": "Intégration Info-collectes Montréal pour Gladys Assistant.",
-    "de": "Info-collectes Montréal-Integration für Gladys Assistant.",
-    "es": "Integración de Info-collectes Montréal para Gladys Assistant."
+    "en": "Montréal waste, recycling and food collection days",
+    "fr": "Jours de collecte des déchets, du recyclage et des résidus à Montréal",
+    "de": "Abfuhrtage für Müll, Recycling und Bioabfall in Montréal",
+    "es": "Días de recogida de basura, reciclaje y residuos en Montréal"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-info-collectes-montreal:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-info-collectes-montreal/main/cover.png",
   "categories": ["services"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
+  "countries": ["CA"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your address",
+        "fr": "Votre adresse",
+        "de": "Ihre Adresse",
+        "es": "Su dirección"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Enter an address in Montréal. The collection days come from the public Info-collectes service of the Ville de Montréal: no account, no key.",
+        "fr": "Saisissez une adresse à Montréal. Les jours de collecte viennent du service public Info-collectes de la Ville de Montréal : pas de compte, pas de clé.",
+        "de": "Geben Sie eine Adresse in Montréal ein. Die Abfuhrtage stammen vom öffentlichen Dienst Info-collectes der Stadt Montréal: kein Konto, kein Schlüssel.",
+        "es": "Indique una dirección en Montréal. Los días de recogida provienen del servicio público Info-collectes de la Ville de Montréal: sin cuenta ni clave."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://montreal.ca/info-collectes",
+          "label": {
+            "en": "Info-collectes (Ville de Montréal)",
+            "fr": "Info-collectes (Ville de Montréal)",
+            "de": "Info-collectes (Stadt Montréal)",
+            "es": "Info-collectes (Ville de Montréal)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "postal_code",
+      "type": "string",
+      "label": {
+        "en": "Postal code",
+        "fr": "Code postal",
+        "de": "Postleitzahl",
+        "es": "Código postal"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Postal code of the address, e.g. H2Y 1C6.",
+        "fr": "Code postal de l'adresse, ex. H2Y 1C6.",
+        "de": "Postleitzahl der Adresse, z. B. H2Y 1C6.",
+        "es": "Código postal de la dirección, p. ej. H2Y 1C6."
+      },
+      "placeholder": {
+        "en": "e.g. H2Y 1C6",
+        "fr": "ex. H2Y 1C6",
+        "de": "z. B. H2Y 1C6",
+        "es": "p. ej. H2Y 1C6"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "civic_number",
+      "type": "string",
+      "label": {
+        "en": "Civic number",
+        "fr": "Numéro civique",
+        "de": "Hausnummer",
+        "es": "Número cívico"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "description": {
+        "en": "Street number of the address, e.g. 275.",
+        "fr": "Numéro de porte de l'adresse, ex. 275.",
+        "de": "Hausnummer der Adresse, z. B. 275.",
+        "es": "Número de portal de la dirección, p. ej. 275."
+      },
+      "placeholder": {
+        "en": "e.g. 275",
+        "fr": "ex. 275",
+        "de": "z. B. 275",
+        "es": "p. ej. 275"
+      },
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the schedule is read, in seconds (10 minutes minimum).",
+        "fr": "Fréquence de lecture de l'horaire, en secondes (10 minutes minimum).",
+        "de": "Wie oft der Plan gelesen wird, in Sekunden (mindestens 10 Minuten).",
+        "es": "Frecuencia de lectura del calendario, en segundos (mínimo 10 minutos)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 3600,
+      "min": 600,
+      "max": 86400
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_address",
+      "label": {
+        "en": "Test the address",
+        "fr": "Tester l'adresse",
+        "de": "Adresse testen",
+        "es": "Probar la dirección"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "collection_today",
+      "label": {
+        "en": "Collection today",
+        "fr": "Collecte aujourd'hui",
+        "de": "Abholung heute",
+        "es": "Recogida hoy"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A weekly collection takes place today.",
+        "fr": "Une collecte hebdomadaire a lieu aujourd'hui.",
+        "de": "Eine wöchentliche Abholung findet heute statt.",
+        "es": "Hoy hay una recogida semanal."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
+          "key": "type",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Collection type",
+            "fr": "Type de collecte",
+            "de": "Abholungsart",
+            "es": "Tipo de recogida"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "waste",
+              "label": {
+                "en": "Household waste",
+                "fr": "Ordures ménagères",
+                "de": "Hausmüll",
+                "es": "Basura doméstica"
+              }
+            },
+            {
+              "value": "recycling",
+              "label": {
+                "en": "Recycling",
+                "fr": "Matières recyclables",
+                "de": "Recycling",
+                "es": "Reciclaje"
+              }
+            },
+            {
+              "value": "food-waste",
+              "label": {
+                "en": "Food waste",
+                "fr": "Résidus alimentaires",
+                "de": "Lebensmittelabfälle",
+                "es": "Residuos de alimentos"
+              }
+            },
+            {
+              "value": "bulky-items",
+              "label": {
+                "en": "Bulky items and CRD",
+                "fr": "Encombrants et CRD",
+                "de": "Sperrmüll und Bauschutt",
+                "es": "Voluminosos y escombros"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "type",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Collection type (code)",
+            "fr": "Type de collecte (code)",
+            "de": "Abholungsart (Code)",
+            "es": "Tipo de recogida (código)"
+          }
+        },
+        {
+          "key": "label",
+          "type": "string",
+          "label": {
+            "en": "Collection name",
+            "fr": "Nom de la collecte",
+            "de": "Name der Abholung",
+            "es": "Nombre de la recogida"
+          }
+        },
+        {
+          "key": "date",
+          "type": "string",
+          "label": {
+            "en": "Collection date (YYYY-MM-DD)",
+            "fr": "Date de collecte (AAAA-MM-JJ)",
+            "de": "Abholdatum (JJJJ-MM-TT)",
+            "es": "Fecha de recogida (AAAA-MM-DD)"
+          }
+        },
+        {
+          "key": "weekday",
+          "type": "string",
+          "label": {
+            "en": "Weekday",
+            "fr": "Jour de la semaine",
+            "de": "Wochentag",
+            "es": "Día de la semana"
+          }
+        }
+      ]
+    },
+    {
+      "key": "collection_tomorrow",
+      "label": {
+        "en": "Collection tomorrow",
+        "fr": "Collecte demain",
+        "de": "Abholung morgen",
+        "es": "Recogida mañana"
+      },
+      "description": {
+        "en": "A weekly collection takes place tomorrow: time to put the bins out.",
+        "fr": "Une collecte hebdomadaire a lieu demain : il est temps de sortir les bacs.",
+        "de": "Eine wöchentliche Abholung findet morgen statt: Zeit, die Tonnen rauszustellen.",
+        "es": "Mañana hay una recogida semanal: hora de sacar los contenedores."
+      },
+      "fields": [
+        {
+          "key": "type",
+          "type": "multi_select",
+          "label": {
+            "en": "Collection type",
+            "fr": "Type de collecte",
+            "de": "Abholungsart",
+            "es": "Tipo de recogida"
+          },
+          "options": [
+            {
+              "value": "waste",
+              "label": {
+                "en": "Household waste",
+                "fr": "Ordures ménagères",
+                "de": "Hausmüll",
+                "es": "Basura doméstica"
+              }
+            },
+            {
+              "value": "recycling",
+              "label": {
+                "en": "Recycling",
+                "fr": "Matières recyclables",
+                "de": "Recycling",
+                "es": "Reciclaje"
+              }
+            },
+            {
+              "value": "food-waste",
+              "label": {
+                "en": "Food waste",
+                "fr": "Résidus alimentaires",
+                "de": "Lebensmittelabfälle",
+                "es": "Residuos de alimentos"
+              }
+            },
+            {
+              "value": "bulky-items",
+              "label": {
+                "en": "Bulky items and CRD",
+                "fr": "Encombrants et CRD",
+                "de": "Sperrmüll und Bauschutt",
+                "es": "Voluminosos y escombros"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "type",
+          "type": "string",
+          "label": {
+            "en": "Collection type (code)",
+            "fr": "Type de collecte (code)",
+            "de": "Abholungsart (Code)",
+            "es": "Tipo de recogida (código)"
+          }
+        },
+        {
+          "key": "label",
+          "type": "string",
+          "label": {
+            "en": "Collection name",
+            "fr": "Nom de la collecte",
+            "de": "Name der Abholung",
+            "es": "Nombre de la recogida"
+          }
+        },
+        {
+          "key": "date",
+          "type": "string",
+          "label": {
+            "en": "Collection date (YYYY-MM-DD)",
+            "fr": "Date de collecte (AAAA-MM-JJ)",
+            "de": "Abholdatum (JJJJ-MM-TT)",
+            "es": "Fecha de recogida (AAAA-MM-DD)"
+          }
+        },
+        {
+          "key": "weekday",
+          "type": "string",
+          "label": {
+            "en": "Weekday",
+            "fr": "Jour de la semaine",
+            "de": "Wochentag",
+            "es": "Día de la semana"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_collections",
+      "label": {
+        "en": "Refresh the collections",
+        "fr": "Actualiser les collectes",
+        "de": "Abfuhrtermine aktualisieren",
+        "es": "Actualizar las recogidas"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Read the schedule now and return the next collection.",
+        "fr": "Lit l'horaire maintenant et renvoie la prochaine collecte.",
+        "de": "Liest den Plan jetzt und gibt die nächste Abholung zurück.",
+        "es": "Lee el calendario ahora y devuelve la próxima recogida."
+      },
+      "timeout_seconds": 30,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "next_type",
+          "type": "string",
+          "label": {
+            "en": "Next collection type",
+            "fr": "Type de la prochaine collecte",
+            "de": "Art der nächsten Abholung",
+            "es": "Tipo de la próxima recogida"
+          }
+        },
+        {
+          "key": "next_date",
+          "type": "string",
+          "label": {
+            "en": "Next collection date",
+            "fr": "Date de la prochaine collecte",
+            "de": "Datum der nächsten Abholung",
+            "es": "Fecha de la próxima recogida"
+          }
+        },
+        {
+          "key": "next_days",
+          "type": "number",
+          "label": {
+            "en": "Days until the next collection",
+            "fr": "Jours avant la prochaine collecte",
+            "de": "Tage bis zur nächsten Abholung",
+            "es": "Días hasta la próxima recogida"
+          }
+        },
+        {
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Number of weekly collections",
+            "fr": "Nombre de collectes hebdomadaires",
+            "de": "Anzahl wöchentlicher Abholungen",
+            "es": "Número de recogidas semanales"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "next_collections",
+      "label": {
+        "en": "Next collections",
+        "fr": "Prochaines collectes",
+        "de": "Nächste Abholungen",
+        "es": "Próximas recogidas"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Days left before each weekly collection, with a refresh button.",
+        "fr": "Jours restants avant chaque collecte hebdomadaire, avec bouton d'actualisation.",
+        "de": "Verbleibende Tage bis zu jeder wöchentlichen Abholung, mit Aktualisieren-Taste.",
+        "es": "Días restantes para cada recogida semanal, con botón de actualización."
+      },
+      "icon": "trash-2",
+      "action_timeout_seconds": 30
     }
   ]
 }
