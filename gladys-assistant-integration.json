@@ -8,8 +8,8 @@
     "de": "Abfuhrtage für Müll, Recycling und Bioabfall in Montréal",
     "es": "Días de recogida de basura, reciclaje y residuos en Montréal"
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gboulvin/gladys-info-collectes-montreal:1.0.0",
+  "version": "1.1.0",
+  "docker_image": "ghcr.io/gboulvin/gladys-info-collectes-montreal:1.1.0",
   "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-info-collectes-montreal/main/cover.png",
   "categories": ["services"],
