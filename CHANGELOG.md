@@ -13,5 +13,16 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Info-collectes Montréal integration, created from the Gladys JavaScript template.
+- Collection schedule of a Montréal address (postal code and civic number) read from the public Info-collectes service: one "days until collection" sensor for household waste, recycling, food waste and bulky items.
+- Scene triggers `collection_today` and `collection_tomorrow`, scene action `refresh_collections`, dashboard widget `next_collections`, and a "Test the address" button.
+- Manifest texts and documentation in English, French, German and Spanish; new cover image.
+
+### Removed
+
+- The template's demo devices (weather station, light, plug, switch, motion sensor, camera) and the Open-Meteo example.
+
+### Changed
+
+- The Gladys integration SDK was already at its latest version (0.16.1): no upgrade needed.
 
 [Unreleased]: https://github.com/gboulvin/gladys-info-collectes-montreal/commits/main
