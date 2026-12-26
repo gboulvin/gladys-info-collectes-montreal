@@ -107,18 +107,22 @@ export function parseWeekday(message) {
   return index === -1 ? null : index;
 }
 
+// Built once: each Intl.DateTimeFormat holds native memory the GC does not
+// see, so creating one per call makes the container grow until it is killed.
+const DAY_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 /**
  * Today's calendar date in Montréal, as a UTC-midnight Date (so that day
  * arithmetic ignores daylight saving time).
  * @param {Date} [now]
  */
 export function montrealToday(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  const parts = DAY_FORMAT.format(now);
   return new Date(`${parts}T00:00:00Z`);
 }
 
